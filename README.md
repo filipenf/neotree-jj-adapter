@@ -50,7 +50,9 @@ using git; workspaces fall back to jj.
 - Status is working-copy vs parent (`jj diff` default `-r @`), not
   index/worktree staging.
 - Renames show as `R` on the target path (not D+A).
-- Ignored (`!`) and untracked (`?`) marks are **not** populated.
+- Ignored (`!`) and untracked (`?`) marks are **not** populated. The adapter
+  still marks those neo-tree status phases complete so the filesystem source
+  does not fall back to `git ls-files` (which fails in jj-only workspaces).
 - neo-tree "status vs base" (`base_lookup`) is ignored on the jj path.
 
 ## Compatibility
@@ -59,6 +61,10 @@ This is an **unofficial adapter** over neo-tree internals
 (`neo-tree.git.find_worktree_info` / `status` / `status_async` / `worktrees`).
 Setup feature-detects those APIs and refuses to patch if they are missing.
 neo-tree upgrades may still require adjustments.
+
+Known requirement: neo-tree filesystem `hide_gitignored` uses
+`worktree.status_progress.ignored`. If that flag is unset, neo-tree runs
+`git ls-files --ignored` and can assert on non-git roots.
 
 ## License
 

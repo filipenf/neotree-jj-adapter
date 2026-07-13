@@ -172,16 +172,19 @@ local function apply_status(jj_root, git_status)
     worktree = {
       git_dir = jj_root .. "/.jj",
       status_diff = {},
-      -- Only claim phases we actually populate (tracked changes from jj diff).
-      status_progress = {
-        tracked = true,
-      },
+      status_progress = {},
     }
     git.worktrees[jj_root] = worktree
   end
 
   worktree.status = git_status
+  -- Claim all status phases. jj only supplies tracked WC changes; without
+  -- ignored/untracked marked complete, neo-tree's filesystem scan falls back
+  -- to `git ls-files --ignored`, which asserts when there is no .git
+  -- (neo-tree >= ~3.41 / after the ls-files ignored resolver change).
   worktree.status_progress.tracked = true
+  worktree.status_progress.ignored = true
+  worktree.status_progress.untracked = true
   ensure_watch(jj_root)
 
   vim.schedule(function()
