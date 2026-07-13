@@ -317,12 +317,19 @@ local function patch_neo_tree_git()
     callback = callback or function() end
     local jj = require("neotree-jj-adapter.jj")
     local dir = path and jj.as_directory(path) or path
-    local jj_root = should_use_jj(dir)
-    if jj_root then
-      status_async(jj_root, path, nil, callback)
-      return
+
+    local function dispatch()
+      local jj_root = should_use_jj(dir)
+      if jj_root then
+        status_async(jj_root, path, nil, callback)
+        return
+      end
+      return orig.status_async(dir, base_lookup, opts, callback)
     end
-    return orig.status_async(dir, base_lookup, opts, callback)
+
+    -- status_async can be called by a filesystem scan fast event. Git
+    -- worktree discovery uses systemlist, so route selection must run later.
+    vim.schedule(dispatch)
   end
 
   patched = true
